@@ -1,5 +1,8 @@
 # Changelog ThermoFlair 325
 
+## 0.9.11 (2026-11-29)
+- **Types génériques de l'interrupteur du chauffage forcé** : « Chauffage forcé actif » = Chauffage fil pilote Etat, « Chauffage forcé ON » = Chauffage fil pilote Bouton ON, « Chauffage forcé OFF » = Chauffage fil pilote Bouton OFF. Jeedom Connect filtre les commandes proposées par type générique : sans type, elles n'apparaissaient pas. Un type déjà choisi à la main n'est pas remplacé.
+
 ## 0.9.10 (2026-11-29)
 - **Interrupteur du chauffage forcé** (Jeedom Connect, scénarios). Trois nouvelles commandes : « Chauffage forcé actif » (info binaire), « Chauffage forcé ON » (force le bas pour la durée par défaut, sans effet si un forçage est déjà en cours) et « Chauffage forcé OFF » (arrête le forçage). L'info repasse toute seule à 0 à la fin du forçage. ON et OFF sont liées à l'info, comme les autres interrupteurs du plugin.
 

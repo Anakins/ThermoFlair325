@@ -41,7 +41,7 @@ require_once dirname(__FILE__) . '/ThermoFlair325Brink.class.php';
 class ThermoFlair325 extends eqLogic {
 
     const PLUGIN = 'ThermoFlair325';
-    const VERSION = '0.9.10';
+    const VERSION = '0.9.11';
 
     const ALL_DAYS = array('1', '2', '3', '4', '5', '6', '7');
 
@@ -4377,6 +4377,16 @@ class ThermoFlair325 extends eqLogic {
             $cmd->setConfiguration('tf_help', self::boostHelp($b));
             $cmd->setOrder($order++);
             $cmd->save();
+        }
+        // Types génériques de l'interrupteur du chauffage forcé (Jeedom
+        // Connect, applications mobiles) : posés seulement s'ils sont vides,
+        // un type choisi à la main est conservé.
+        foreach (array('heat_forced' => 'HEATING_STATE', 'heat_force_on' => 'HEATING_ON', 'heat_force_off' => 'HEATING_OFF') as $lid => $gt) {
+            $c = $this->getCmd(null, $lid);
+            if (is_object($c) && $c->getGeneric_type() == '') {
+                $c->setGeneric_type($gt);
+                $c->save();
+            }
         }
         $links = array('consigne_set' => 'consigne', 'consigne_eco_set' => 'consigne_eco', 'vmc_auto_on' => 'vmc_auto', 'vmc_auto_off' => 'vmc_auto', 'heat_on_cmd' => 'heat_on', 'heat_off_cmd' => 'heat_on', 'heat_force_on' => 'heat_forced', 'heat_force_off' => 'heat_forced');
         foreach ($links as $a => $i) {
