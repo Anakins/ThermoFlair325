@@ -41,7 +41,7 @@ require_once dirname(__FILE__) . '/ThermoFlair325Brink.class.php';
 class ThermoFlair325 extends eqLogic {
 
     const PLUGIN = 'ThermoFlair325';
-    const VERSION = '0.9.9';
+    const VERSION = '0.9.10';
 
     const ALL_DAYS = array('1', '2', '3', '4', '5', '6', '7');
 
@@ -305,6 +305,9 @@ class ThermoFlair325 extends eqLogic {
         'heat_force_all' => 'Force les deux batteries pendant le nombre de minutes donné (curseur), quelle que soit la température (arrêt seulement à la température de sécurité). Pendant un forçage déjà en cours, ajoute la batterie manquante jusqu\'à la même heure de fin : les deux s\'arrêtent ensemble.',
         'heat_force_stop' => 'Arrête tout de suite le chauffage forcé.',
         'heat_force_state' => 'Chauffage forcé en cours (batteries et heure de fin), vide sinon.',
+        'heat_forced' => 'Interrupteur du chauffage forcé : 1 pendant un forçage, repasse à 0 tout seul à la fin. À utiliser comme état d\'un widget interrupteur (Jeedom Connect) avec « Chauffage forcé ON » et « Chauffage forcé OFF ».',
+        'heat_force_on' => 'Force la batterie 1 (bas) pour la durée par défaut du chauffage forcé (onglet Chauffage), quelle que soit la température. Sans effet si un forçage est déjà en cours.',
+        'heat_force_off' => 'Arrête tout de suite le chauffage forcé (comme « Arrêter le chauffage forcé »).',
         'night_lock' => '1 = verrou de nuit actif : aucune batterie ne chauffe sur le créneau de nuit (sauf hors-gel).',
         'night_lock_on' => 'Active le verrou de nuit.',
         'night_lock_off' => 'Désactive le verrou de nuit (déconseillé, sauf besoin ponctuel).',
@@ -361,6 +364,11 @@ class ThermoFlair325 extends eqLogic {
         'heat_force_all'  => array('name' => 'Forcer les deux batteries (minutes)', 'type' => 'action', 'subType' => 'slider', 'visible' => 0),
         'heat_force_stop' => array('name' => 'Arrêter le chauffage forcé', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
         'heat_force_state' => array('name' => 'Chauffage forcé', 'type' => 'info', 'subType' => 'string', 'visible' => 1),
+        // Interrupteur (Jeedom Connect, scénarios) : ON = forcer le bas pour
+        // la durée par défaut ; repasse tout seul à OFF à la fin du forçage.
+        'heat_forced'     => array('name' => 'Chauffage forcé actif', 'type' => 'info', 'subType' => 'binary', 'visible' => 0),
+        'heat_force_on'   => array('name' => 'Chauffage forcé ON', 'type' => 'action', 'subType' => 'other', 'visible' => 0),
+        'heat_force_off'  => array('name' => 'Chauffage forcé OFF', 'type' => 'action', 'subType' => 'other', 'visible' => 0),
         'night_lock'      => array('name' => 'Verrou de nuit', 'type' => 'info', 'subType' => 'binary', 'visible' => 1),
         'night_lock_on'   => array('name' => 'Verrou de nuit ON', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
         'night_lock_off'  => array('name' => 'Verrou de nuit OFF', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
@@ -3882,6 +3890,7 @@ class ThermoFlair325 extends eqLogic {
         $set('heat_mode', $h['mode'] == 'eco' ? 'ECO' : 'Normal');
         $set('night_lock', !empty($h['lock']) ? 1 : 0);
         $set('heat_force_state', self::forceLabel($cfg, $h, self::now()));
+        $set('heat_forced', self::forceEnd($h, self::now()) > 0 ? 1 : 0);
         if ($ctx['lux'] !== null) {
             $set('sun', round(min(1, $ctx['lux'] / max(1, floatval($cfg['lux_max']))) * 100));
         }
@@ -4062,6 +4071,11 @@ class ThermoFlair325 extends eqLogic {
                         }
                     }
                     break;
+                case 'heat_force_on':
+                    if (self::forceEnd($h, $now) > 0) {
+                        break;
+                    }
+                    // même chose que « Forcer la batterie 1 » à la durée par défaut
                 case 'heat_force':
                 case 'heat_force_b1':
                 case 'heat_force_all':
@@ -4074,7 +4088,7 @@ class ThermoFlair325 extends eqLogic {
                         $min = self::parseDuration(isset($opt['message']) ? $opt['message'] : '');
                     } else {
                         $bats = ($lid == 'heat_force_all') ? array('b1', 'b2') : array('b1');
-                        $min = ($value !== null && is_numeric($value)) ? intval($value) : null;
+                        $min = ($lid != 'heat_force_on' && $value !== null && is_numeric($value)) ? intval($value) : null;
                     }
                     if ($min === null || $min <= 0) {
                         $min = intval($cfg['heat_force_default']);
@@ -4120,6 +4134,7 @@ class ThermoFlair325 extends eqLogic {
                     }
                     break;
                 case 'heat_force_stop':
+                case 'heat_force_off':
                     if (!empty($h['force'])) {
                         $h['force'] = array();
                         $this->logAction($msgs, '🔥 Chauffage forcé arrêté : retour aux plages.');
@@ -4363,7 +4378,7 @@ class ThermoFlair325 extends eqLogic {
             $cmd->setOrder($order++);
             $cmd->save();
         }
-        $links = array('consigne_set' => 'consigne', 'consigne_eco_set' => 'consigne_eco', 'vmc_auto_on' => 'vmc_auto', 'vmc_auto_off' => 'vmc_auto', 'heat_on_cmd' => 'heat_on', 'heat_off_cmd' => 'heat_on');
+        $links = array('consigne_set' => 'consigne', 'consigne_eco_set' => 'consigne_eco', 'vmc_auto_on' => 'vmc_auto', 'vmc_auto_off' => 'vmc_auto', 'heat_on_cmd' => 'heat_on', 'heat_off_cmd' => 'heat_on', 'heat_force_on' => 'heat_forced', 'heat_force_off' => 'heat_forced');
         foreach ($links as $a => $i) {
             $ca = $this->getCmd('action', $a);
             $ci = $this->getCmd('info', $i);

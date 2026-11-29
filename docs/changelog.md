@@ -1,5 +1,8 @@
 # Changelog ThermoFlair 325
 
+## 0.9.10 (2026-11-29)
+- **Interrupteur du chauffage forcé** (Jeedom Connect, scénarios). Trois nouvelles commandes : « Chauffage forcé actif » (info binaire), « Chauffage forcé ON » (force le bas pour la durée par défaut, sans effet si un forçage est déjà en cours) et « Chauffage forcé OFF » (arrête le forçage). L'info repasse toute seule à 0 à la fin du forçage. ON et OFF sont liées à l'info, comme les autres interrupteurs du plugin.
+
 ## 0.9.9 (2026-11-29)
 - **Le chauffage forcé passe outre les plages de silence de la VMC.** Avant, une batterie forcée pendant une plage de silence (VMC limitée à la vitesse 2) restait éteinte, faute de vitesse 3. Maintenant la VMC monte à la vitesse demandée par la batterie le temps du forçage, puis la plage de silence reprend. Le message de forçage le signale (« Plage de silence « Nuit » ignorée : la VMC monte en vitesse 3 pendant le forçage »). Les autres sécurités ne changent pas : température de sécurité, verrou de nuit, délestage.
 
