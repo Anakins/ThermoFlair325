@@ -1,5 +1,8 @@
 # Changelog ThermoFlair 325
 
+## 0.9.9 (2026-11-29)
+- **Le chauffage forcé passe outre les plages de silence de la VMC.** Avant, une batterie forcée pendant une plage de silence (VMC limitée à la vitesse 2) restait éteinte, faute de vitesse 3. Maintenant la VMC monte à la vitesse demandée par la batterie le temps du forçage, puis la plage de silence reprend. Le message de forçage le signale (« Plage de silence « Nuit » ignorée : la VMC monte en vitesse 3 pendant le forçage »). Les autres sécurités ne changent pas : température de sécurité, verrou de nuit, délestage.
+
 ## 0.9.8 (2026-11-26)
 - **Messages d'arrêt des batteries plus justes.** À la fin d'une plage, le message disait « consigne ECO 19 °C (hors plage) atteinte » sans dire pourquoi la batterie s'arrêtait. Il dit maintenant « fin de la plage « Journée Travail Matin » (05:40–08:30) — 20,4 °C : consigne ECO 19 °C (hors plage) dépassée ». « Atteinte » devient « dépassée » quand la température est nettement au-dessus de la consigne.
 - **Chauffage forcé** : le message de lancement ne parle plus de la consigne Normal (le forçage l'ignore) ; il dit « quelle que soit la température (arrêt seulement à la température de sécurité) ».

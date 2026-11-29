@@ -41,7 +41,7 @@ require_once dirname(__FILE__) . '/ThermoFlair325Brink.class.php';
 class ThermoFlair325 extends eqLogic {
 
     const PLUGIN = 'ThermoFlair325';
-    const VERSION = '0.9.8';
+    const VERSION = '0.9.9';
 
     const ALL_DAYS = array('1', '2', '3', '4', '5', '6', '7');
 
@@ -301,7 +301,7 @@ class ThermoFlair325 extends eqLogic {
         'heat_on_cmd' => 'Active le thermostat.',
         'heat_off_cmd' => 'Coupe le thermostat (et éteint les batteries si l\'option est cochée).',
         'heat_force' => 'Force le chauffage pour une durée. Titre = « bas » (batterie 1) ou « tout » (les deux) ; message = durée (ex. 90, 1h, 1h30). Chauffe pendant toute la durée, quelle que soit la température (consigne ignorée, même hors plage, en mode ECO ou hors saison) ; seuls la température de sécurité, le verrou de nuit et le délestage l\'arrêtent.',
-        'heat_force_b1' => 'Force la batterie 1 (bas) pendant le nombre de minutes donné (curseur), quelle que soit la température (arrêt seulement à la température de sécurité).',
+        'heat_force_b1' => 'Force la batterie 1 (bas) pendant le nombre de minutes donné (curseur), quelle que soit la température (arrêt seulement à la température de sécurité), même pendant une plage de silence de la VMC.',
         'heat_force_all' => 'Force les deux batteries pendant le nombre de minutes donné (curseur), quelle que soit la température (arrêt seulement à la température de sécurité). Pendant un forçage déjà en cours, ajoute la batterie manquante jusqu\'à la même heure de fin : les deux s\'arrêtent ensemble.',
         'heat_force_stop' => 'Arrête tout de suite le chauffage forcé.',
         'heat_force_state' => 'Chauffage forcé en cours (batteries et heure de fin), vide sinon.',
@@ -2325,7 +2325,14 @@ class ThermoFlair325 extends eqLogic {
         $req = intval($cfg[$b . '_min_speed']);
         $out = $dec + array('demand' => null, 'blocked' => false);
         if ($dec['want'] === true) {
-            if ($vmcPiloted && $cap !== null && $cap['max'] < $req) {
+            // Chauffage forcé : la plage de silence ne s'applique pas, la VMC
+            // monte à la vitesse demandée par la batterie.
+            $forcedQuiet = ($vmcPiloted && $cap !== null && $cap['max'] < $req && isset($dec['mode']) && $dec['mode'] == 'user_force');
+            if ($forcedQuiet) {
+                $out['reason'] = $dec['reason'] . ' — plage de silence « ' . $cap['label'] . ' » ignorée : la VMC monte en vitesse ' . $req;
+                $dec['reason'] = $out['reason'];
+            }
+            if (!$forcedQuiet && $vmcPiloted && $cap !== null && $cap['max'] < $req) {
                 $out['want'] = false;
                 $out['urgent'] = true;
                 $out['blocked'] = true;
@@ -3914,6 +3921,25 @@ class ThermoFlair325 extends eqLogic {
         return $c;
     }
 
+    // Phrase ajoutée au message de forçage quand une plage de silence est
+    // en cours : le forçage la passe outre.
+    public static function forceQuietNote($cfg, $bats, $now) {
+        $cap = self::quietCap($cfg, $now);
+        if ($cap === null) {
+            return '';
+        }
+        $req = 0;
+        foreach ($bats as $b) {
+            if ($cfg[$b . '_enabled'] == '1') {
+                $req = max($req, intval($cfg[$b . '_min_speed']));
+            }
+        }
+        if ($req <= intval($cap['max'])) {
+            return '';
+        }
+        return ' Plage de silence « ' . $cap['label'] . ' » ignorée : la VMC monte en vitesse ' . $req . ' pendant le forçage.';
+    }
+
     // Heure de fin du chauffage forcé en cours (0 si aucun).
     public static function forceEnd($h, $now) {
         $end = 0;
@@ -4073,7 +4099,7 @@ class ThermoFlair325 extends eqLogic {
                             $h['force'][$b] = $runEnd;
                             $names[] = '« ' . $cfg[$b . '_name'] . ' »';
                         }
-                        $this->logAction($msgs, '🔥 Chauffage forcé : ' . implode(' et ', $names) . ' ajouté au forçage en cours, jusqu\'à ' . date('H:i', $runEnd) . ' (toutes les batteries forcées s\'arrêteront ensemble).');
+                        $this->logAction($msgs, '🔥 Chauffage forcé : ' . implode(' et ', $names) . ' ajouté au forçage en cours, jusqu\'à ' . date('H:i', $runEnd) . ' (toutes les batteries forcées s\'arrêteront ensemble).' . self::forceQuietNote($cfg, $join, $now));
                         $lock = self::nightLock($cfg, $h, $now + 60);
                         if ($lock !== null) {
                             $msgs[] = array('cat' => 'safety', 'text' => '🛡️ Chauffage forcé demandé pendant le verrou de nuit (' . $lock['start'] . '–' . $lock['end'] . ') : il ne chauffera qu\'après ' . $lock['end'] . ', ou désactivez le verrou.');
@@ -4087,7 +4113,7 @@ class ThermoFlair325 extends eqLogic {
                             $names[] = '« ' . $cfg[$b . '_name'] . ' »';
                         }
                     }
-                    $this->logAction($msgs, '🔥 Chauffage forcé : ' . implode(' et ', $names) . ' pendant ' . self::fmtDuration($min) . ' (jusqu\'à ' . date('H:i', $now + $min * 60) . '), quelle que soit la température (arrêt seulement à la température de sécurité).');
+                    $this->logAction($msgs, '🔥 Chauffage forcé : ' . implode(' et ', $names) . ' pendant ' . self::fmtDuration($min) . ' (jusqu\'à ' . date('H:i', $now + $min * 60) . '), quelle que soit la température (arrêt seulement à la température de sécurité).' . self::forceQuietNote($cfg, $bats, $now));
                     $lock = self::nightLock($cfg, $h, $now + 60);
                     if ($lock !== null) {
                         $msgs[] = array('cat' => 'safety', 'text' => '🛡️ Chauffage forcé demandé pendant le verrou de nuit (' . $lock['start'] . '–' . $lock['end'] . ') : il ne chauffera qu\'après ' . $lock['end'] . ', ou désactivez le verrou.');
