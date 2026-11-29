@@ -246,7 +246,7 @@ Boutons **Aperçu** et **Envoyer maintenant** dans l'onglet Statistiques. Les gr
 |---|---|
 | `VMC auto ON` / `VMC auto OFF` | Active ou coupe le mode automatique de la VMC |
 | Une commande par ligne du tableau des boosts (par défaut `Boost 1/2/3`, `Vitesse 1/2/3 temporaire`) | La vitesse de la ligne pendant sa durée, puis retour automatique |
-| `Reprendre l'automatique` | Annule le boost ou le forçage |
+| `Reprendre l’automatique` | Annule le boost ou le forçage |
 | `Thermostat ON` / `Thermostat OFF` | Active ou coupe le chauffage |
 | `Mode Normal` / `Mode ECO` | Change le mode de chauffage |
 | `Forcer la batterie 1 (minutes)` / `Forcer les deux batteries (minutes)` / `Forcer le chauffage` / `Arrêter le chauffage forcé` | Chauffage forcé à distance |

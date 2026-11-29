@@ -41,7 +41,7 @@ require_once dirname(__FILE__) . '/ThermoFlair325Brink.class.php';
 class ThermoFlair325 extends eqLogic {
 
     const PLUGIN = 'ThermoFlair325';
-    const VERSION = '0.9.11';
+    const VERSION = '0.9.12';
 
     const ALL_DAYS = array('1', '2', '3', '4', '5', '6', '7');
 
@@ -354,7 +354,7 @@ class ThermoFlair325 extends eqLogic {
         'vmc_mode'        => array('name' => 'VMC mode de décision', 'type' => 'info', 'subType' => 'string', 'visible' => 0),
         'bypass'          => array('name' => 'VMC bypass ouvert', 'type' => 'info', 'subType' => 'binary', 'visible' => 0),
         'vmc_override'    => array('name' => 'VMC forçage en cours', 'type' => 'info', 'subType' => 'string', 'visible' => 0),
-        'override_stop'   => array('name' => 'Reprendre l\'automatique', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
+        'override_stop'   => array('name' => 'Reprendre l’automatique', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
         // Chauffage
         'heat_on'         => array('name' => 'Thermostat', 'type' => 'info', 'subType' => 'binary', 'visible' => 1),
         'heat_on_cmd'     => array('name' => 'Thermostat ON', 'type' => 'action', 'subType' => 'other', 'visible' => 1),
@@ -382,12 +382,12 @@ class ThermoFlair325 extends eqLogic {
         'b1_state'        => array('name' => 'Batterie 1 en chauffe', 'type' => 'info', 'subType' => 'binary', 'visible' => 1),
         'b1_target'       => array('name' => 'Batterie 1 consigne', 'type' => 'info', 'subType' => 'numeric', 'unite' => '°C', 'visible' => 0),
         'b1_status'       => array('name' => 'Batterie 1 état', 'type' => 'info', 'subType' => 'string', 'visible' => 0),
-        'b1_today'        => array('name' => 'Batterie 1 aujourd\'hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
+        'b1_today'        => array('name' => 'Batterie 1 aujourd’hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
         'b2_state'        => array('name' => 'Batterie 2 en chauffe', 'type' => 'info', 'subType' => 'binary', 'visible' => 1),
         'b2_target'       => array('name' => 'Batterie 2 consigne', 'type' => 'info', 'subType' => 'numeric', 'unite' => '°C', 'visible' => 0),
         'b2_status'       => array('name' => 'Batterie 2 état', 'type' => 'info', 'subType' => 'string', 'visible' => 0),
-        'b2_today'        => array('name' => 'Batterie 2 aujourd\'hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
-        'energy_today'    => array('name' => 'Énergie chauffage aujourd\'hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'kWh', 'visible' => 0),
+        'b2_today'        => array('name' => 'Batterie 2 aujourd’hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
+        'energy_today'    => array('name' => 'Énergie chauffage aujourd’hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'kWh', 'visible' => 0),
         // Délestage
         'shed_state'      => array('name' => 'Délestage en cours', 'type' => 'info', 'subType' => 'binary', 'visible' => 1),
         // Filtre
@@ -398,7 +398,7 @@ class ThermoFlair325 extends eqLogic {
         'modbus_ok'       => array('name' => 'Communication ModBus', 'type' => 'info', 'subType' => 'binary', 'visible' => 0),
         'hx_eff'          => array('name' => 'Efficacité échangeur', 'type' => 'info', 'subType' => 'numeric', 'unite' => '%', 'visible' => 0),
         'preheat_state'   => array('name' => 'Préchauffage actif', 'type' => 'info', 'subType' => 'binary', 'visible' => 0),
-        'preheat_today'   => array('name' => 'Préchauffage aujourd\'hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
+        'preheat_today'   => array('name' => 'Préchauffage aujourd’hui', 'type' => 'info', 'subType' => 'numeric', 'unite' => 'min', 'visible' => 0),
     );
 
     // Noms des positions de la Flair 325 (registre 8001 : 0 à 3). Le débit
@@ -4290,6 +4290,13 @@ class ThermoFlair325 extends eqLogic {
         return $n;
     }
 
+    // Nom de commande accepté tel quel par Jeedom (qui retire ' & # [ ] % \ / " *).
+    public static function cmdName($n) {
+        $n = str_replace("'", '’', (string) $n);
+        $n = str_replace(array('&', '#', ']', '[', '%', '\\', '/', '"', '*'), array('et', '', ')', '(', '', '', '-', '’', ''), $n);
+        return trim(preg_replace('/\s+/', ' ', strip_tags($n)));
+    }
+
     public function syncCmds() {
         $cfg = self::getCfg($this);
         // Commandes d'une ancienne version qui n'existent plus.
@@ -4314,6 +4321,17 @@ class ThermoFlair325 extends eqLogic {
                 $cmd->setName($name);
                 $cmd->setIsVisible($d['visible']);
                 $cmd->setOrder($order);
+            } elseif (strpos($d['name'], '’') !== false) {
+                // Jeedom retire l'apostrophe droite des noms de commande
+                // (« Reprendre lautomatique ») : nom d'origine resté tel quel
+                // → on remet le nom avec l'apostrophe typographique.
+                $name = $d['name'];
+                if (preg_match('/^b([12])_/', $lid, $m)) {
+                    $name = str_replace('Batterie ' . $m[1], 'Batterie ' . $cfg['b' . $m[1] . '_name'], $name);
+                }
+                if ($cmd->getName() === str_replace('’', '', $name)) {
+                    $cmd->setName($name);
+                }
             }
             $cmd->setType($d['type']);
             $cmd->setSubType($d['subType']);
@@ -4351,6 +4369,11 @@ class ThermoFlair325 extends eqLogic {
         }
         // Nom temporaire d'abord pour les commandes renommées : permet
         // d'échanger deux noms sans doublon (refusé par Jeedom).
+        // Nom tel que Jeedom l'enregistre : apostrophe droite remplacée par
+        // l'apostrophe typographique (Jeedom supprime la droite).
+        foreach ($cfg['vmc_boosts'] as $k => $b) {
+            $cfg['vmc_boosts'][$k]['name'] = self::cmdName($b['name']);
+        }
         foreach ($cfg['vmc_boosts'] as $b) {
             $cmd = $this->getCmd(null, $b['id']);
             if (is_object($cmd) && $cmd->getName() !== $b['name']) {

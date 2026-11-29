@@ -1,5 +1,8 @@
 # Changelog ThermoFlair 325
 
+## 0.9.12 (2026-11-29)
+- **Apostrophes dans les noms de commandes.** Jeedom retire l'apostrophe droite des noms de commande : « Reprendre l'automatique » devenait « Reprendre lautomatique », « Batterie Bas aujourd'hui » « Batterie Bas aujourdhui ». Les noms utilisent maintenant l'apostrophe typographique (’), que Jeedom garde. Les commandes existantes sont renommées à la mise à jour, sauf si vous les aviez renommées vous-même. Même traitement pour les noms des boosts.
+
 ## 0.9.11 (2026-11-29)
 - **Types génériques de l'interrupteur du chauffage forcé** : « Chauffage forcé actif » = Chauffage fil pilote Etat, « Chauffage forcé ON » = Chauffage fil pilote Bouton ON, « Chauffage forcé OFF » = Chauffage fil pilote Bouton OFF. Jeedom Connect filtre les commandes proposées par type générique : sans type, elles n'apparaissaient pas. Un type déjà choisi à la main n'est pas remplacé.
 
