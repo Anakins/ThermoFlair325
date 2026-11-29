@@ -44,6 +44,7 @@ function ThermoFlair325_update() {
     } catch (\Throwable $e) {
         log::add($pluginId, 'error', 'Nettoyage : ' . $e->getMessage());
     }
+    config::save('files_version', ThermoFlair325::VERSION, $pluginId);
     log::add($pluginId, 'info', 'Mise à jour du plugin ThermoFlair 325.');
 }
 

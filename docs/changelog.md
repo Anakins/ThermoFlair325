@@ -1,5 +1,8 @@
 # Changelog ThermoFlair 325
 
+## 0.9.13 (2026-11-29)
+- **Mise à jour automatique après une copie directe des fichiers.** Quand les fichiers du plugin sont remplacés sans passer par le gestionnaire de mises à jour de Jeedom (copie, script `maj_plugin.sh`), la procédure de mise à jour ne tournait pas : les nouvelles commandes (ex. « Chauffage forcé actif / ON / OFF ») n'étaient créées qu'à la prochaine sauvegarde de l'équipement. Le plugin la lance maintenant tout seul dans la minute qui suit, une fois par nouvelle version.
+
 ## 0.9.12 (2026-11-29)
 - **Apostrophes dans les noms de commandes.** Jeedom retire l'apostrophe droite des noms de commande : « Reprendre l'automatique » devenait « Reprendre lautomatique », « Batterie Bas aujourd'hui » « Batterie Bas aujourdhui ». Les noms utilisent maintenant l'apostrophe typographique (’), que Jeedom garde. Les commandes existantes sont renommées à la mise à jour, sauf si vous les aviez renommées vous-même. Même traitement pour les noms des boosts.
 

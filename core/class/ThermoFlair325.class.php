@@ -41,7 +41,7 @@ require_once dirname(__FILE__) . '/ThermoFlair325Brink.class.php';
 class ThermoFlair325 extends eqLogic {
 
     const PLUGIN = 'ThermoFlair325';
-    const VERSION = '0.9.12';
+    const VERSION = '0.9.13';
 
     const ALL_DAYS = array('1', '2', '3', '4', '5', '6', '7');
 
@@ -2451,6 +2451,20 @@ class ThermoFlair325 extends eqLogic {
     /* ================================================================ */
 
     public static function cron() {
+        // Fichiers du plugin remplacés sans passer par le gestionnaire de
+        // mises à jour de Jeedom (copie directe, script maj_plugin.sh) : la
+        // procédure de mise à jour (nouvelles commandes, migrations) n'a pas
+        // tourné. On la lance une fois quand la version des fichiers change.
+        try {
+            if (config::byKey('files_version', self::PLUGIN, '') !== self::VERSION) {
+                require_once __DIR__ . '/../../plugin_info/install.php';
+                ThermoFlair325_update();
+                config::save('files_version', self::VERSION, self::PLUGIN);
+                log::add(self::PLUGIN, 'info', 'Version ' . self::VERSION . ' détectée : commandes et réglages mis à jour.');
+            }
+        } catch (\Throwable $e) {
+            log::add(self::PLUGIN, 'error', 'Mise à jour automatique : ' . $e->getMessage());
+        }
         foreach (self::byType(self::PLUGIN, true) as $eq) {
             try {
                 $eq->syncListener(); // auto-réparation (même principe que RoboProg)
